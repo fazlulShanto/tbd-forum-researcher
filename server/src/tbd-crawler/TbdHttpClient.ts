@@ -53,7 +53,10 @@ export class TbdHttpClient {
     this.http = options.http ?? defaultHttp
   }
 
-  async searchForumPosts(options: SearchForumPostsOptions): Promise<SearchResult[]> {
+  async searchForumPosts(
+    options: SearchForumPostsOptions,
+    cookies?: string,
+  ): Promise<SearchResult[]> {
     const body = new URLSearchParams({
       page: String(options.page ?? 1),
       kuddus_searchkey: options.query,
@@ -65,7 +68,7 @@ export class TbdHttpClient {
       method: "POST",
       url: `${this.baseUrl}/ajsearch.php`,
       body,
-      headers: this.searchHeaders(),
+      headers: this.searchHeaders(cookies),
     })
     return parseForumSearch(response.data)
   }
@@ -73,9 +76,10 @@ export class TbdHttpClient {
   async getForumPostDetails(
     topicId: number | string,
     options: GetForumPostDetailsOptions = {},
+    cookies?: string,
   ): Promise<ForumPostDetails> {
     const startPage = options.page ?? 1
-    const firstHtml = await this.fetchTopicPageHtml(topicId, startPage)
+    const firstHtml = await this.fetchTopicPageHtml(topicId, startPage, cookies)
     const parsed = parseForumTopicPage(firstHtml, { includeMainPost: startPage === 1 })
 
     let comments: ParsedPost[] = parsed.comments
@@ -86,6 +90,7 @@ export class TbdHttpClient {
         topicId,
         startPage + 1,
         parsed.totalPages,
+        cookies,
       )
       for (const html of remainingHtml) {
         comments = comments.concat(parseForumTopicPage(html, { includeMainPost: false }).comments)
@@ -111,12 +116,16 @@ export class TbdHttpClient {
     }
   }
 
-  private async fetchTopicPageHtml(topicId: number | string, page: number): Promise<string> {
+  private async fetchTopicPageHtml(
+    topicId: number | string,
+    page: number,
+    cookies?: string,
+  ): Promise<string> {
     const response = await this.http.request({
       method: "GET",
       url: `${this.baseUrl}/forums.php`,
       params: { action: "viewtopic", topicid: String(topicId), page: String(page) },
-      headers: this.topicHeaders(),
+      headers: this.topicHeaders(cookies),
     })
     return response.data
   }
@@ -125,6 +134,7 @@ export class TbdHttpClient {
     topicId: number | string,
     from: number,
     to: number,
+    cookies?: string,
   ): Promise<string[]> {
     const pages: number[] = []
     for (let page = from; page <= to; page++) pages.push(page)
@@ -135,7 +145,7 @@ export class TbdHttpClient {
       while (cursor < pages.length) {
         const index = cursor
         cursor += 1
-        results[index] = await this.fetchTopicPageHtml(topicId, pages[index])
+        results[index] = await this.fetchTopicPageHtml(topicId, pages[index], cookies)
       }
     }
 
@@ -144,9 +154,9 @@ export class TbdHttpClient {
     return results
   }
 
-  private searchHeaders(): Record<string, string> {
+  private searchHeaders(cookies?: string): Record<string, string> {
     return {
-      ...this.commonHeaders(),
+      ...this.commonHeaders(cookies),
       accept: "*/*",
       "content-type": "application/x-www-form-urlencoded; charset=UTF-8",
       "sec-fetch-dest": "empty",
@@ -155,9 +165,9 @@ export class TbdHttpClient {
     }
   }
 
-  private topicHeaders(): Record<string, string> {
+  private topicHeaders(cookies?: string): Record<string, string> {
     return {
-      ...this.commonHeaders(),
+      ...this.commonHeaders(cookies),
       accept:
         "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
       "sec-fetch-dest": "document",
@@ -167,7 +177,8 @@ export class TbdHttpClient {
     }
   }
 
-  private commonHeaders(): Record<string, string> {
+  private commonHeaders(cookies?: string): Record<string, string> {
+    const cookieHeader = cookies ?? this.cookies
     return {
       "accept-language": "en-US,en;q=0.9,bn;q=0.8,zh-CN;q=0.7,zh;q=0.6",
       "cache-control": "no-cache",
@@ -175,7 +186,7 @@ export class TbdHttpClient {
       referer: `${this.baseUrl}/forums.php`,
       "sec-ch-ua": '"Not=A?Brand";v="99", "Google Chrome";v="151", "Chromium";v="151"',
       "user-agent": USER_AGENT,
-      ...(this.cookies ? { cookie: this.cookies } : {}),
+      ...(cookieHeader ? { cookie: cookieHeader } : {}),
     }
   }
 }

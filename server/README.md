@@ -57,6 +57,19 @@ Point the VPS reverse proxy (nginx/caddy) at `http://localhost:3000`.
 All endpoints require `x-admin-api-key: <ADMIN_API_KEY>` (or
 `Authorization: Bearer <ADMIN_API_KEY>`).
 
+The web client can send its own forum session cookies per request via the
+optional `x-tbd-cookies` header (base64-encoded). When present, the crawler
+uses them instead of `TBD_COOKIES`/`USER_COOKIE`:
+
+```bash
+# base64-encode the cookie string, e.g. `document.cookie` from a logged-in browser
+COOKIES_B64=$(printf '%s' 'ufp=...; user=...; x_auth=...' | base64 -w0)
+curl -H "x-admin-api-key: <ADMIN_API_KEY>" -H "x-tbd-cookies: $COOKIES_B64" \
+  "http://localhost:3000/api/forums/search?q=bldc"
+```
+
+A malformed base64 header is rejected with `400`.
+
 ```bash
 # Health check
 curl -H "x-admin-api-key: <ADMIN_API_KEY>" http://localhost:3000/health

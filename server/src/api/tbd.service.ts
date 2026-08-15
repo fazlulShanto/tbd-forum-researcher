@@ -15,8 +15,11 @@ export interface TopicDetailsQuery {
 
 /** Minimal surface the API routes need; lets tests inject a fake service. */
 export interface TbdForumServiceLike {
-  searchForumPosts(query: SearchForumQuery): Promise<SearchResult[]>
-  getForumPostDetails(query: TopicDetailsQuery): Promise<ForumPostDetails>
+  searchForumPosts(query: SearchForumQuery, cookies?: string): Promise<SearchResult[]>
+  getForumPostDetails(
+    query: TopicDetailsQuery,
+    cookies?: string,
+  ): Promise<ForumPostDetails>
 }
 
 /**
@@ -36,14 +39,21 @@ export class TbdForumService implements TbdForumServiceLike {
     this.client = client ?? new TbdHttpClient({ cookies: resolveTbdCookies() })
   }
 
-  searchForumPosts(query: SearchForumQuery): Promise<SearchResult[]> {
-    return this.client.searchForumPosts({ query: query.query, page: query.page })
+  searchForumPosts(query: SearchForumQuery, cookies?: string): Promise<SearchResult[]> {
+    return this.client.searchForumPosts(
+      { query: query.query, page: query.page },
+      cookies,
+    )
   }
 
-  getForumPostDetails(query: TopicDetailsQuery): Promise<ForumPostDetails> {
-    return this.client.getForumPostDetails(query.topicId, {
-      page: query.page,
-      allPages: query.allPages,
-    })
+  getForumPostDetails(
+    query: TopicDetailsQuery,
+    cookies?: string,
+  ): Promise<ForumPostDetails> {
+    return this.client.getForumPostDetails(
+      query.topicId,
+      { page: query.page, allPages: query.allPages },
+      cookies,
+    )
   }
 }

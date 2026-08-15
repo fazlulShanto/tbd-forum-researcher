@@ -115,6 +115,15 @@ describe("TbdHttpClient.searchForumPosts", () => {
 
     await expect(client.searchForumPosts({ query: "bldc" })).rejects.toThrow("network down")
   })
+
+  it("uses per-request cookies instead of the constructor cookies", async () => {
+    const transport = createTransport(() => searchHtml)
+    const client = new TbdHttpClient({ cookies: "constructor=cookie", http: transport })
+
+    await client.searchForumPosts({ query: "bldc" }, "per=request")
+
+    expect(transport.request.mock.calls[0][0].headers?.cookie).toBe("per=request")
+  })
 })
 
 describe("TbdHttpClient.getForumPostDetails", () => {
@@ -225,6 +234,32 @@ describe("TbdHttpClient.getForumPostDetails", () => {
     expect(request.headers?.cookie).toBe("a=1; b=2")
     expect(request.headers?.accept).toContain("text/html")
     expect(request.headers?.referer).toBe("https://www.torrentbd.net/forums.php")
+  })
+
+  it("applies per-request cookies to every page it fetches", async () => {
+    const page1Html = topicPage(
+      "Multi page",
+      1,
+      2,
+      post(101, "Alice", 1001, 10, "First"),
+    )
+    const page2Html = topicPage(
+      "Multi page",
+      2,
+      2,
+      post(201, "Carol", 1003, 2, "Reply two"),
+    )
+    const transport = createTransport((request) =>
+      request.params?.page === "2" ? page2Html : page1Html,
+    )
+    const client = new TbdHttpClient({ http: transport })
+
+    await client.getForumPostDetails(123, {}, "session=override")
+
+    expect(transport.request).toHaveBeenCalledTimes(2)
+    for (const call of transport.request.mock.calls) {
+      expect(call[0].headers?.cookie).toBe("session=override")
+    }
   })
 
   it("limits parallel page fetches to the configured concurrency", async () => {

@@ -6,6 +6,7 @@ import {
   parseForumSearch,
   parseForumTopicPage,
   parsePaginationTotalPages,
+  stripQuotedContent,
 } from "../../src/tbd-crawler/forum-parser.ts"
 
 const searchHtml = readFileSync(new URL("../fixtures/forum-search.html", import.meta.url), "utf8")
@@ -113,5 +114,62 @@ describe("text helpers", () => {
     expect(extractText("  <span class=\"tbdrank elite\">Jove <img src='x.png'></span>  ")).toBe(
       "Jove",
     )
+  })
+})
+
+describe("stripQuotedContent", () => {
+  it("removes [quote] BBCode with and without an author", () => {
+    expect(stripQuotedContent('[quote="Jove"]original text[/quote]my reply')).toBe(
+      "my reply",
+    )
+    expect(stripQuotedContent("[quote]original text[/quote]my reply")).toBe(
+      "my reply",
+    )
+  })
+
+  it("removes <blockquote> elements", () => {
+    expect(
+      stripQuotedContent("my reply <blockquote>quoted text</blockquote> and more"),
+    ).toBe("my reply  and more")
+  })
+
+  it("removes elements whose class contains quote", () => {
+    expect(
+      stripQuotedContent(
+        'my reply <div class="quote">quoted text</div> and more',
+      ),
+    ).toBe("my reply  and more")
+    expect(
+      stripQuotedContent('<span class="bb-quote">quoted</span>reply'),
+    ).toBe("reply")
+  })
+
+  it("keeps the quoted text only when it is the actual content", () => {
+    expect(stripQuotedContent("no quote here")).toBe("no quote here")
+  })
+})
+
+describe("parseForumTopicPage with quotes", () => {
+  it("drops quoted text from comment content, keeping only the reply", () => {
+    const html = `
+      <div class="col s12 " id="post100">
+        <div class="col s12 post-body container">
+          <div class="post-body" style="margin-top: 5px;">
+            my reply [quote="Jove"]original text[/quote]
+          </div>
+        </div>
+      </div>
+      <div class="col s12 " id="post101">
+        <div class="col s12 post-body container">
+          <div class="post-body" style="margin-top: 5px;">
+            <blockquote>quoted text</blockquote>second reply
+          </div>
+        </div>
+      </div>
+    `
+    const page = parseForumTopicPage(html, { includeMainPost: false })
+    expect(page.comments).toHaveLength(2)
+    expect(page.comments[0].content).toBe("my reply")
+    expect(page.comments[1].content).toBe("second reply")
   })
 })

@@ -62,6 +62,9 @@ Notes on the data:
   block, available on every page fetch (useful for paging UIs).
 - `post_content` / `content` are plain text: HTML is stripped, line breaks are
   preserved, and entities (`&amp;`, `&#039;`, …) are decoded.
+- Quoted content is removed from `content`/`post_content` (`[quote]` BBCode,
+  `<blockquote>`, elements with a `quote` class), so replies don't repeat the
+text they quote.
 - `user_name` / `user_id` are `null` when the page doesn't expose them (e.g.
   deleted users).
 
@@ -117,6 +120,10 @@ const results = await client.searchForumPosts({ query: "bldc", page: 1 })
 
 // Full topic — fetches every comment page by default
 const topic = await client.getForumPostDetails(24659)
+
+// Per-request cookies (e.g. from the x-tbd-cookies header) override the
+// constructor cookies for that call and every page it fetches
+const asUser = await client.searchForumPosts({ query: "bldc" }, "session=abc")
 
 // A single comment page
 const page3 = await client.getForumPostDetails(24659, { page: 3 })

@@ -178,4 +178,35 @@ describe("createApp forum endpoints", () => {
     const body = (await response.json()) as { status: string }
     expect(body.status).toBe("ok")
   })
+
+  it("decodes base64 session cookies from x-tbd-cookies and passes them to the service", async () => {
+    searchMock.mockResolvedValue([])
+    const base64Cookies = Buffer.from("session=abc; user=1", "utf8").toString("base64")
+
+    const response = await fetch(`${baseUrl}/api/forums/search?q=bldc`, {
+      headers: {
+        "x-admin-api-key": API_KEY,
+        "x-tbd-cookies": base64Cookies,
+      },
+    })
+
+    expect(response.status).toBe(200)
+    expect(searchMock).toHaveBeenCalledWith(
+      { query: "bldc", page: undefined },
+      "session=abc; user=1",
+    )
+  })
+
+  it("rejects a malformed x-tbd-cookies header with 400", async () => {
+    const response = await fetch(`${baseUrl}/api/forums/search?q=bldc`, {
+      headers: {
+        "x-admin-api-key": API_KEY,
+        "x-tbd-cookies": "not-base64!!!",
+      },
+    })
+
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({ error: expect.stringContaining("cookies") })
+    expect(searchMock).not.toHaveBeenCalled()
+  })
 })

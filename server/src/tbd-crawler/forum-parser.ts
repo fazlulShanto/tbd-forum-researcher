@@ -51,6 +51,21 @@ export function extractText(html: string): string {
     .trim()
 }
 
+/**
+ * Removes quoted content from a post body so a reply doesn't repeat the text
+ * it quotes. Handles the BBCode the forum stores posts as ([quote="Name"]…[/quote])
+ * and the HTML it renders (<blockquote>, elements with a "quote" class).
+ */
+export function stripQuotedContent(html: string): string {
+  return html
+    .replace(/\[quote(?:=[^\]]*)?\][\s\S]*?\[\/quote\]/gi, "")
+    .replace(/<blockquote[^>]*>[\s\S]*?<\/blockquote>/gi, "")
+    .replace(
+      /<([a-z][a-z0-9]*)[^>]*class="[^"]*\bquote\b[^"]*"[^>]*>[\s\S]*?<\/\1>/gi,
+      "",
+    )
+}
+
 /** Returns the inner HTML of the first element matching openTagRe, or null. */
 function extractFirstElement(html: string, openTagRe: RegExp): string | null {
   const open = openTagRe.exec(html)
@@ -94,7 +109,9 @@ function parsePost(html: string, id: number): ParsedPost {
     created_at:
       firstCapture(html, /data-tooltip="(\d{4}-\d{2}-\d{2} \d{2}:\d{2} (?:AM|PM))"/) ?? "",
     vote_count: firstNumber(html, /id="likesfor\d+">(\d+)<\/span>/) ?? 0,
-    content: extractText(extractFirstElement(html, /<div class="post-body"[^>]*>/) ?? ""),
+    content: extractText(
+      stripQuotedContent(extractFirstElement(html, /<div class="post-body"[^>]*>/) ?? ""),
+    ),
   }
 }
 

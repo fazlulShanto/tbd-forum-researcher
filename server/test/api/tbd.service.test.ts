@@ -79,6 +79,17 @@ describe("TbdForumService", () => {
     expect((request.mock.calls[0][0].body as URLSearchParams).get("page")).toBe("1")
   })
 
+  it("forwards per-request cookies to the crawler as the cookie header", async () => {
+    const { transport, request } = makeTransport()
+    const service = new TbdForumService(new TbdHttpClient({ http: transport }))
+
+    await service.searchForumPosts({ query: "bldc" }, "session=from-user; user=42")
+
+    expect(request.mock.calls[0][0].headers?.cookie).toBe(
+      "session=from-user; user=42",
+    )
+  })
+
   it("forwards topicId, page and allPages to the topic endpoint", async () => {
     const { transport, request } = makeTransport()
     const service = new TbdForumService(new TbdHttpClient({ http: transport }))
