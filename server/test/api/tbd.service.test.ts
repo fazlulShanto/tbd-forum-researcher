@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest"
 import { TbdForumService, resolveTbdCookies } from "../../src/api/tbd.service.ts"
 import { TbdHttpClient } from "../../src/tbd-crawler/TbdHttpClient.ts"
 import type { TbdHttpRequest } from "../../src/tbd-crawler/types.ts"
-import { USER_COKKIE } from "../../src/utils/constants.ts"
 
 const searchHtml = `<table class="media-table forum-table">
   <tr>
@@ -45,9 +44,9 @@ describe("resolveTbdCookies", () => {
     delete process.env.TBD_COOKIES
   })
 
-  it("falls back to USER_COKKIE from constants", () => {
+  it("returns an empty string when TBD_COOKIES is unset", () => {
     delete process.env.TBD_COOKIES
-    expect(resolveTbdCookies()).toBe(USER_COKKIE)
+    expect(resolveTbdCookies()).toBe("")
   })
 })
 

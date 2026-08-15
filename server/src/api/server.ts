@@ -20,7 +20,7 @@ class HttpError extends Error {
 }
 
 export interface AppOptions {
-  /** Injectable for tests; defaults to a service backed by TBD_COOKIES/USER_COOKIE. */
+  /** Injectable for tests; defaults to a service backed by TBD_COOKIES. */
   tbdService?: TbdForumServiceLike
   /**
    * Directory of the built React app (must contain index.html). When set, the

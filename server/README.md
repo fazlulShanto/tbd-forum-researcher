@@ -10,7 +10,7 @@ API key.
 cp .env.example .env
 # set a real ADMIN_API_KEY, e.g. `openssl rand -hex 32`
 # optionally set TBD_COOKIES with session cookies from a logged-in torrentbd.net
-# browser (falls back to the USER_COKKIE constant in src/utils/constants.ts)
+# browser (otherwise the crawler has no session until cookies are set in the web app)
 ```
 
 ## Run
@@ -59,7 +59,7 @@ All endpoints require `x-admin-api-key: <ADMIN_API_KEY>` (or
 
 The web client can send its own forum session cookies per request via the
 optional `x-tbd-cookies` header (base64-encoded). When present, the crawler
-uses them instead of `TBD_COOKIES`/`USER_COOKIE`:
+uses them instead of the server-side `TBD_COOKIES`:
 
 ```bash
 # base64-encode the cookie string, e.g. `document.cookie` from a logged-in browser

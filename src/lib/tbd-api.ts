@@ -29,6 +29,7 @@ export interface ForumPostDetails {
 }
 
 const ADMIN_API_KEY_STORAGE_KEY = "tbd.adminApiKey"
+const TBD_COOKIES_STORAGE_KEY = "tbd.cookies"
 
 export function getAdminApiKey(): string {
   try {
@@ -54,10 +55,59 @@ export function setAdminApiKey(key: string): void {
   }
 }
 
+function encodeBase64(value: string): string {
+  const bytes = new TextEncoder().encode(value)
+  let binary = ""
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return btoa(binary)
+}
+
+function decodeBase64(value: string): string {
+  const binary = atob(value)
+  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0))
+  return new TextDecoder().decode(bytes)
+}
+
+/**
+ * TBD session cookies, base64-encoded for safe storage and transport.
+ * `getTbdCookies` returns the stored base64 blob (sent to the API);
+ * `getTbdCookiesRaw` returns the decoded cookie string for editing.
+ */
+export function getTbdCookies(): string {
+  try {
+    return localStorage.getItem(TBD_COOKIES_STORAGE_KEY) ?? ""
+  } catch {
+    return ""
+  }
+}
+
+export function getTbdCookiesRaw(): string {
+  try {
+    const stored = localStorage.getItem(TBD_COOKIES_STORAGE_KEY)
+    return stored ? decodeBase64(stored) : ""
+  } catch {
+    return ""
+  }
+}
+
+export function setTbdCookies(raw: string): void {
+  try {
+    if (raw.trim()) {
+      localStorage.setItem(TBD_COOKIES_STORAGE_KEY, encodeBase64(raw))
+    } else {
+      localStorage.removeItem(TBD_COOKIES_STORAGE_KEY)
+    }
+  } catch {
+    // storage unavailable; requests simply go out without the header
+  }
+}
+
 async function request<T>(path: string): Promise<T> {
   const headers: Record<string, string> = { accept: "application/json" }
   const apiKey = getAdminApiKey()
   if (apiKey) headers["x-admin-api-key"] = apiKey
+  const cookies = getTbdCookies()
+  if (cookies) headers["x-tbd-cookies"] = cookies
 
   const response = await fetch(path, { headers })
   if (!response.ok) {

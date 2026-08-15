@@ -1,6 +1,5 @@
 import { TbdHttpClient } from "../tbd-crawler/TbdHttpClient.ts"
 import type { ForumPostDetails, SearchResult } from "../tbd-crawler/types.ts"
-import { USER_COKKIE } from "../utils/constants.ts"
 
 export interface SearchForumQuery {
   query: string
@@ -25,11 +24,11 @@ export interface TbdForumServiceLike {
 /**
  * Thin wrapper around `TbdHttpClient` used by the API routes.
  *
- * Cookies come from `TBD_COOKIES` (env) and fall back to `USER_COOKIE`
- * from `src/utils/constants.ts`.
+ * Cookies come from the client's `x-tbd-cookies` header per request, or from
+ * `TBD_COOKIES` (env) as the server-side default.
  */
 export function resolveTbdCookies(): string {
-  return process.env.TBD_COOKIES ?? USER_COKKIE
+  return process.env.TBD_COOKIES ?? ""
 }
 
 export class TbdForumService implements TbdForumServiceLike {

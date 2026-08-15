@@ -8,23 +8,23 @@ import {
 } from "@/components/ui/empty"
 import { AlertCircle } from "lucide-react"
 import { Link } from "wouter"
+import { buttonVariants } from "@/components/ui/button"
 
 const EmptyPage = () => {
   return (
     <Empty className="h-screen">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <AlertCircle className="size-10 text-red-600" />
+          <AlertCircle className="size-10 text-destructive" />
         </EmptyMedia>
-        <EmptyTitle className="mt-4 text-2xl">No data</EmptyTitle>
-        <EmptyDescription className="text-md">No data found</EmptyDescription>
+        <EmptyTitle className="mt-4 text-2xl">Page not found</EmptyTitle>
+        <EmptyDescription className="text-md">
+          This route doesn&apos;t exist.
+        </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Link
-          className="rounded-md bg-green-400 px-4 py-2 text-lg font-medium"
-          to="/"
-        >
-          Go to Home
+        <Link className={buttonVariants({ variant: "outline" })} to="/">
+          Go to Dashboard
         </Link>
       </EmptyContent>
     </Empty>
