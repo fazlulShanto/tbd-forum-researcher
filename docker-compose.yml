@@ -1,0 +1,16 @@
+# Single container that serves the API and the React app (built into
+# client/dist inside the image). Deploy on the VPS with:
+#
+#   cp .env.example .env   # or export the vars another way
+#   docker compose up -d --build
+#
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      ADMIN_API_KEY: ${ADMIN_API_KEY:?set ADMIN_API_KEY in your .env}
+      TBD_COOKIES: ${TBD_COOKIES:-}
+      PORT: 3000
+    restart: unless-stopped
